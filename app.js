@@ -915,9 +915,13 @@
     }
   }
 
-  async function startBgm() {
-    if (!soundPrefOn || bgmLoading || !bgm.paused) return;
+  let bgmAttempt = 0;
 
+  async function startBgm() {
+    // 只以「是否已暂停」为准：上一次被浏览器拦截的尝试不会挡住新的尝试
+    if (!soundPrefOn || !bgm.paused) return;
+
+    const attempt = ++bgmAttempt;
     bgmError = false;
     bgmLoading = true;
     syncSoundUI();
@@ -927,11 +931,14 @@
       const promise = bgm.play();
       if (promise && typeof promise.then === 'function') await promise;
     } catch (err) {
+      if (attempt !== bgmAttempt) return;
       bgmLoading = false;
       bgmPlaying = false;
       syncSoundUI();
       return;
     }
+
+    if (attempt !== bgmAttempt) return;
 
     if (!soundPrefOn) {
       bgm.pause();
@@ -957,7 +964,7 @@
   function onFirstGesture(e) {
     if (!soundPrefOn) return;
     if (e.target && e.target.closest && e.target.closest('#sound-toggle, #sound-nudge')) return;
-    if (bgm.paused && !bgmLoading) startBgm();
+    if (bgm.paused) startBgm();
   }
 
   function fallbackToLocalAudio() {
@@ -985,6 +992,27 @@
     // 先尝试直接播放；若浏览器要求用户手势，则等首次轻触/按键时再响起
     if (soundPrefOn) startBgm();
     else syncSoundUI();
+
+    // 微信内置浏览器（扫码或分享打开）：借 WeixinJSBridge 实现「点开即自动播放」
+    const weixinAutoplay = () => {
+      if (!soundPrefOn) return true;
+      const bridge = window.WeixinJSBridge;
+      if (!bridge || typeof bridge.invoke !== 'function') return false;
+      try {
+        bridge.invoke('getNetworkType', {}, () => {
+          if (soundPrefOn && bgm.paused) startBgm();
+        });
+      } catch (err) { /* 忽略 */ }
+      return true;
+    };
+    if (!weixinAutoplay()) {
+      document.addEventListener('WeixinJSBridgeReady', weixinAutoplay, false);
+    }
+
+    // 页面加载完毕后再尝试一次（部分浏览器此时才放行自动播放）
+    window.addEventListener('load', () => {
+      if (soundPrefOn && bgm.paused && !bgmError) startBgm();
+    });
 
     document.addEventListener('pointerdown', onFirstGesture, true);
     document.addEventListener('touchend', onFirstGesture, { capture: true, passive: true });
