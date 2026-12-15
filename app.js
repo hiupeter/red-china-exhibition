@@ -206,10 +206,11 @@
       frame.className = 'art-frame';
 
       const img = document.createElement('img');
-      img.dataset.src = `assets/img/thumbs/${num}.jpg`;
+      img.src = `assets/img/thumbs/${num}.jpg`;
       img.alt = `学生手绘作品《${work.title}》`;
       img.draggable = false;
       img.decoding = 'async';
+      img.loading = i === 0 || i === 1 || i === N - 1 ? 'eager' : 'lazy';
       img.addEventListener('dragstart', (e) => e.preventDefault());
 
       const hint = document.createElement('span');
@@ -287,14 +288,6 @@
     render();
   }
 
-  // 只给即将进入视野的卡片加载缩略图，避免一次抢占带宽（配乐也因此更顺畅）
-  function loadSlide(slide) {
-    const img = slide.querySelector('img[data-src]');
-    if (!img) return;
-    img.src = img.dataset.src;
-    img.removeAttribute('data-src');
-  }
-
   function render() {
     for (let i = 0; i < N; i++) {
       const slide = slides[i];
@@ -308,7 +301,6 @@
       }
 
       slide.style.visibility = 'visible';
-      if (a <= 2.2) loadSlide(slide);
 
       const s = a <= 1 ? 1 - a * 0.27 : 0.73 - (a - 1) * 0.23;
       const o = a <= 1 ? 1 - a * 0.2 : Math.max(0, 0.8 - (a - 1) * 0.64);
