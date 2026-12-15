@@ -130,6 +130,10 @@
   const openTenCaption = $('#open-ten-caption');
 
   const bgm = $('#bgm');
+  // 配乐优先走 jsDelivr CDN（国内访问更快），失败时自动回退到本站文件
+  const AUDIO_CDN = 'https://gcore.jsdelivr.net/gh/hiupeter/red-china-exhibition@62d7bc847125b166bc06ec85a2a5407cac9807d4/assets/audio/flags-of-china.mp3';
+  const AUDIO_LOCAL = 'assets/audio/flags-of-china.mp3?v=2';
+  let audioUsingCdn = true;
   const soundBtn = $('#sound-toggle');
   const soundState = $('#sound-state');
   const soundNudge = $('#sound-nudge');
@@ -964,7 +968,25 @@
     if (bgm.paused && !bgmLoading) startBgm();
   }
 
+  function fallbackToLocalAudio() {
+    audioUsingCdn = false;
+    const at = Number.isFinite(bgm.currentTime) ? bgm.currentTime : 0;
+    const shouldResume = !bgm.paused || bgmLoading || bgmPlaying;
+    bgmLoading = false;
+    bgm.src = AUDIO_LOCAL;
+    bgm.load();
+    if (shouldResume && soundPrefOn) {
+      bgm.addEventListener('canplay', () => {
+        if (at > 0.2) { try { bgm.currentTime = at; } catch (err) { /* 忽略 */ } }
+        startBgm();
+      }, { once: true });
+    }
+    syncSoundUI();
+  }
+
   function initAudio() {
+    audioUsingCdn = true;
+    bgm.src = AUDIO_CDN;
     bgm.loop = true;
     bgm.volume = 0;
 
@@ -1032,6 +1054,10 @@
     });
 
     bgm.addEventListener('error', () => {
+      if (audioUsingCdn) {
+        fallbackToLocalAudio();
+        return;
+      }
       bgmLoading = false;
       bgmPlaying = false;
       bgmError = true;
