@@ -480,6 +480,7 @@ img {
 
 .gallery {
   position: relative;
+  scroll-margin-top: calc(var(--header-h) + 8px);
   padding: clamp(18px, 2.2vw, 28px) 0 clamp(34px, 4.4vw, 56px);
 }
 
@@ -867,6 +868,10 @@ img {
 }
 
 .cap-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
   padding-top: 30px;
 }
 
@@ -899,6 +904,103 @@ img {
 .text-link:hover {
   color: #57090d;
   border-color: #57090d;
+}
+
+/* 点赞按钮 */
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 15px 7px 12px;
+  border: 1px solid rgba(138, 21, 27, 0.3);
+  border-radius: 999px;
+  background: #fff8ea;
+  color: #89141b;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(122, 15, 22, 0.08);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.like-btn .heart {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  transition: transform 0.25s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.like-btn:hover:not(:disabled) {
+  background: var(--red-700);
+  border-color: var(--red-700);
+  color: #fff3dc;
+}
+
+.like-btn:hover:not(:disabled) .heart {
+  transform: scale(1.12);
+}
+
+.like-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.like-btn:focus-visible {
+  outline: 2px solid var(--gold-400);
+  outline-offset: 3px;
+}
+
+.like-btn.is-liked {
+  border-color: #8d1118;
+  background: linear-gradient(180deg, #b01e25 0%, #8d1118 100%);
+  color: #ffe9c6;
+  cursor: default;
+  box-shadow: 0 6px 16px -6px rgba(110, 14, 20, 0.55);
+}
+
+.like-btn.is-liked .heart path {
+  fill: currentColor;
+}
+
+.like-btn.is-busy {
+  opacity: 0.68;
+  cursor: progress;
+}
+
+.like-btn.is-error {
+  border-color: #b01e25;
+  background: #fff2e0;
+  color: #b01e25;
+}
+
+.like-btn.is-pop .heart {
+  animation: heartPop 0.48s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.42); }
+  100% { transform: scale(1); }
+}
+
+.like-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.like-count::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  background: currentColor;
+  opacity: 0.32;
 }
 
 .controls-row {
@@ -1057,6 +1159,129 @@ img {
   color: #b38e75;
   font-size: 11.5px;
   line-height: 1.6;
+}
+
+.footer-rank {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  max-width: 820px;
+  margin-top: 4px;
+  padding: 7px 18px;
+  border: 1px solid rgba(246, 216, 156, 0.18);
+  border-radius: 24px;
+  background: rgba(255, 244, 224, 0.04);
+  color: #f3d9b7;
+  font-size: 12px;
+}
+
+.rank-head {
+  color: var(--gold-300);
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.footer-rank.is-loading .rank-head::after {
+  content: " · 统计中";
+  color: #b38e75;
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.rank-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank-item {
+  display: inline-flex;
+}
+
+.rank-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #f3d9b7;
+  font-family: var(--sans);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.rank-btn:hover {
+  background: rgba(246, 216, 156, 0.14);
+  color: #fff3dc;
+}
+
+.rank-no {
+  color: var(--gold-300);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-item:nth-child(-n + 3) .rank-no {
+  color: #ffd27a;
+}
+
+.rank-name {
+  letter-spacing: 0.02em;
+}
+
+.rank-num {
+  color: #e8a9a0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-empty {
+  color: #b38e75;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.footer-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  color: #e2c4a2;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  line-height: 1.7;
+}
+
+.footer-stats b {
+  color: #ffd88f;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.stats-dot {
+  color: rgba(246, 216, 156, 0.4);
 }
 
 /* --------------------------------------------------------------------------
@@ -1585,11 +1810,11 @@ img {
 
   .cap-side {
     grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
     padding-top: 0;
-  }
-
-  .cap-side .text-link {
-    margin-top: -6px;
   }
 }
 
@@ -1774,6 +1999,17 @@ img {
     font-size: 12.5px;
   }
 
+  .like-btn {
+    min-height: 34px;
+    padding: 6px 13px 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .like-btn .heart {
+    width: 15px;
+    height: 15px;
+  }
+
   .controls-row {
     gap: 8px 10px;
     margin-top: 17px;
@@ -1824,6 +2060,29 @@ img {
 
   .footer-note {
     font-size: 11px;
+  }
+
+  .footer-rank {
+    gap: 3px 8px;
+    padding: 6px 12px;
+    border-radius: 16px;
+  }
+
+  .rank-head {
+    font-size: 12px;
+  }
+
+  .rank-btn {
+    padding: 3px 7px;
+    font-size: 11.5px;
+  }
+
+  .footer-stats {
+    font-size: 11.5px;
+  }
+
+  .footer-stats b {
+    font-size: 14px;
   }
 
   .lightbox {

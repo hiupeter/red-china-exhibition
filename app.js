@@ -129,6 +129,12 @@
   const openTenTop = $('#open-ten-top');
   const openTenCaption = $('#open-ten-caption');
 
+  const likeBtn = $('#like-btn');
+  const likeLabel = $('#like-label');
+  const likeCount = $('#like-count');
+  const rankList = $('#rank-list');
+  const footerRank = $('#footer-rank');
+
   const bgm = $('#bgm');
   // 配乐优先走 jsDelivr CDN（国内访问更快），失败时自动回退到本站文件
   const AUDIO_CDN = 'https://gcore.jsdelivr.net/gh/hiupeter/red-china-exhibition@62d7bc847125b166bc06ec85a2a5407cac9807d4/assets/audio/flags-of-china.mp3';
@@ -346,6 +352,8 @@
       if (on) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
     });
+
+    syncLikeUI();
   }
 
   /* ------------------------------------------------------------------------
@@ -1096,6 +1104,91 @@
   }
 
   /* ------------------------------------------------------------------------
+     访问统计与点赞（stats.js，数据保存在 Abacus 计数服务）
+     ------------------------------------------------------------------------ */
+  const stats = window.ExhibitStats
+    ? window.ExhibitStats.create({ namespace: 'hiupeter-red-china', storageKey: 'rc-stats-v1' })
+    : null;
+
+  const workKey = (i) => pad2(WORKS[i].no);
+  const formatCount = (n) => (typeof n === 'number' ? n.toLocaleString('zh-CN') : '—');
+  let likeErrorTimer = 0;
+
+  function renderLikeButton() {
+    if (!likeBtn) return;
+    const id = workKey(active);
+    const liked = stats ? stats.isLiked(id) : false;
+    const count = stats ? stats.getCount(id) : null;
+
+    if (liked) likeBtn.classList.remove('is-busy');
+    if (!likeBtn.classList.contains('is-busy')) {
+      likeBtn.classList.toggle('is-liked', liked);
+      likeBtn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+      likeBtn.disabled = liked;
+      if (likeLabel) likeLabel.textContent = liked ? '已赞' : '点赞';
+    }
+    if (likeCount) {
+      likeCount.hidden = count === null;
+      likeCount.textContent = count === null ? '' : formatCount(count);
+    }
+    likeBtn.setAttribute('aria-label', liked
+      ? `《${WORKS[active].title}》已点赞`
+      : `为《${WORKS[active].title}》点赞`);
+  }
+
+  function syncLikeUI() {
+    renderLikeButton();
+    if (!stats) return;
+    const id = workKey(active);
+    if (stats.getCount(id) === null) {
+      stats.getLikes(id, true).then(() => {
+        if (workKey(active) === id) renderLikeButton();
+      }).catch(() => { /* 统计服务不可用时保持原样 */ });
+    }
+  }
+
+  function renderTotals() {
+    if (!stats) return;
+    const totals = stats.getTotals();
+    document.querySelectorAll('[data-stat="views"]').forEach((el) => { el.textContent = formatCount(totals.views); });
+    document.querySelectorAll('[data-stat="likes"]').forEach((el) => { el.textContent = formatCount(totals.likes); });
+  }
+
+  function renderRank() {
+    if (!stats || !rankList) return;
+    const rows = WORKS.map((w, i) => ({ i, no: w.no, title: w.title, count: stats.getCount(pad2(w.no)) }));
+    const loaded = rows.filter((r) => r.count !== null);
+    if (footerRank) footerRank.classList.toggle('is-loading', loaded.length < rows.length);
+    if (loaded.length < 3) return;
+    loaded.sort((a, b) => b.count - a.count || a.no - b.no);
+    rankList.innerHTML = loaded.slice(0, 5).map((r, idx) =>
+      `<li class="rank-item"><button class="rank-btn" type="button" data-index="${r.i}" aria-label="查看第 ${pad2(r.no)} 幅《${r.title}》，${r.count} 个赞">` +
+        `<span class="rank-no">${idx + 1}</span><span class="rank-name">${pad2(r.no)} ${r.title}</span>` +
+        `<span class="rank-num">♥ ${r.count.toLocaleString('zh-CN')}</span>` +
+      '</button></li>'
+    ).join('');
+  }
+
+  function initStats() {
+    if (!stats) return;
+    renderTotals();
+    renderLikeButton();
+    stats.onChange((kind, id) => {
+      if (kind === 'views' || kind === 'likes-total') {
+        renderTotals();
+      } else if (kind === 'like' || kind === 'liked') {
+        if (id === workKey(active)) renderLikeButton();
+        renderRank();
+      }
+    });
+    stats.trackView().catch(() => { renderTotals(); });
+    stats.loadTotals().catch(() => {});
+    syncLikeUI();
+    // 其余作品的点赞数由限速队列在后台逐个补全，用于页脚人气榜
+    window.setTimeout(() => { stats.prefetch(WORKS.map((w) => pad2(w.no))); }, 900);
+  }
+
+  /* ------------------------------------------------------------------------
      全局事件
      ------------------------------------------------------------------------ */
   function initEvents() {
@@ -1137,6 +1230,51 @@
     tenModal.addEventListener('click', (e) => {
       if (e.target === tenModal) closeTen();
     });
+
+    // 点赞当前作品
+    if (likeBtn) {
+      likeBtn.addEventListener('click', () => {
+        if (!stats) return;
+        const id = workKey(active);
+        if (stats.isLiked(id) || likeBtn.classList.contains('is-busy')) return;
+        likeBtn.classList.remove('is-error');
+        likeBtn.classList.add('is-busy');
+        if (likeLabel) likeLabel.textContent = '点赞中';
+        stats.like(id).then(() => {
+          likeBtn.classList.remove('is-busy');
+          renderLikeButton();
+          if (workKey(active) === id) {
+            likeBtn.classList.remove('is-pop');
+            void likeBtn.offsetWidth;
+            likeBtn.classList.add('is-pop');
+            window.setTimeout(() => likeBtn.classList.remove('is-pop'), 620);
+          }
+        }, () => {
+          likeBtn.classList.remove('is-busy');
+          likeBtn.classList.add('is-error');
+          if (likeLabel) likeLabel.textContent = '点赞失败，再试';
+          window.clearTimeout(likeErrorTimer);
+          likeErrorTimer = window.setTimeout(() => {
+            likeBtn.classList.remove('is-error');
+            renderLikeButton();
+          }, 3200);
+        });
+      });
+    }
+
+    // 人气榜：点击跳到对应作品
+    if (rankList) {
+      rankList.addEventListener('click', (e) => {
+        const btn = e.target.closest ? e.target.closest('.rank-btn') : null;
+        if (!btn) return;
+        const idx = Number(btn.dataset.index);
+        if (!Number.isFinite(idx)) return;
+        goToIndex(idx);
+        if (gallery && typeof gallery.scrollIntoView === 'function') {
+          gallery.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        }
+      });
+    }
 
     // 键盘
     document.addEventListener('keydown', (e) => {
@@ -1224,6 +1362,7 @@
 
   auto.userPaused = reducedMotion;
   syncAutoplayButton();
+  initStats();
   measure();
   updateActiveUI(false);
 

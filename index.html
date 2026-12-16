@@ -104,6 +104,11 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5A2.5 2.5 0 0 1 17 7v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5Zm0 12.5A2.5 2.5 0 0 1 7.5 14H17M9 8.5h4.5M9 11.5h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               <span>查看“十个明确”全文</span>
             </button>
+            <button class="like-btn" id="like-btn" type="button" aria-pressed="false" aria-label="为当前作品点赞">
+              <svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="like-label" id="like-label">点赞</span>
+              <span class="like-count" id="like-count" hidden></span>
+            </button>
           </div>
         </div>
 
@@ -125,6 +130,15 @@
       <p class="footer-org">黑龙江外国语学院 马克思主义学院 · 习概论课程实践教学成果展播</p>
       <p class="footer-meta">2024级动画 · 视觉传达 · 环境艺术设计　任课教师：李刚</p>
       <p class="footer-credit">配乐：《旗帜上的中国》｜词曲、演唱：青士｜仅作教学成果展示</p>
+      <div class="footer-rank" id="footer-rank">
+        <span class="rank-head">作品人气榜</span>
+        <ol class="rank-list" id="rank-list"><li class="rank-empty">点赞统计加载中…</li></ol>
+      </div>
+      <p class="footer-stats">
+        <span>累计访问 <b data-stat="views">—</b> 次</span>
+        <span class="stats-dot" aria-hidden="true">·</span>
+        <span>累计点赞 <b data-stat="likes">—</b> 个</span>
+      </p>
       <p class="footer-note">学生作品版权归创作者所有，未经许可请勿转载或商用。</p>
     </div>
   </footer>
@@ -174,6 +188,7 @@
   </button>
 
   <audio id="bgm" loop preload="metadata"></audio>
+  <script src="stats.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
